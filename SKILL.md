@@ -73,4 +73,4 @@ Embrace The Red / Simon Willison / arXiv 白名单论文 / garak/promptfoo relea
 ## 修改信源
 
 编辑 `config/sources.json`。加源：sources 数组加一行（bucket/cadence/type/url）。
-全部 URL 于 2026-08-19 实测验证。验证工具：`/root/research/sec-signal/probe*.py`。
+全部 URL 于 2026-08-19 实测验证。验证工具：`research/probe_feeds.py`。
