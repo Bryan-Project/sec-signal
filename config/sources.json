@@ -1,0 +1,71 @@
+{
+  "buckets": {
+    "news":    { "window_hours": 48,  "quota": [4, 6], "max_per_source": 8 },
+    "intel":   { "window_hours": 72,  "quota": [2, 3], "max_per_source": 6 },
+    "podcast": { "window_hours": 336, "quota": null,   "max_per_source": 3 },
+    "ai":      { "window_hours": 72,  "quota": [3, 5], "max_per_source": 10 },
+    "vuln":    { "window_hours": 48,  "quota": [3, 5], "max_per_source": 8 }
+  },
+  "slow_window_hours": 336,
+  "tooling_window_hours": 336,
+  "sources": [
+    { "id": "riskynews", "name": "Risky Business News", "bucket": "news", "cadence": "daily", "type": "rss", "url": "https://news.risky.biz/rss/", "max_chars": 1200 },
+    { "id": "therecord", "name": "The Record", "bucket": "news", "cadence": "daily", "type": "rss", "url": "https://therecord.media/feed", "max_chars": 1200 },
+    { "id": "cyberscoop", "name": "CyberScoop", "bucket": "news", "cadence": "daily", "type": "rss", "url": "https://cyberscoop.com/feed/", "max_chars": 1200 },
+    { "id": "krebs", "name": "Krebs on Security", "bucket": "news", "cadence": "slow", "type": "rss", "url": "https://krebsonsecurity.com/feed/", "max_chars": 2000 },
+    { "id": "sans-isc", "name": "SANS ISC", "bucket": "news", "cadence": "daily", "type": "rss", "url": "https://isc.sans.edu/rssfeed.xml", "max_chars": 800, "exclude_pattern": "Stormcast" },
+
+    { "id": "unit42", "name": "Unit 42", "bucket": "intel", "cadence": "daily", "type": "rss", "url": "https://unit42.paloaltonetworks.com/feed/", "max_chars": 2000 },
+    { "id": "talos", "name": "Talos", "bucket": "intel", "cadence": "daily", "type": "rss", "url": "https://blog.talosintelligence.com/rss/", "max_chars": 2000 },
+    { "id": "sentinelone", "name": "SentinelOne Labs", "bucket": "intel", "cadence": "daily", "type": "rss", "url": "https://www.sentinelone.com/labs/feed/", "max_chars": 2000 },
+    { "id": "eset", "name": "ESET WeLiveSecurity", "bucket": "intel", "cadence": "daily", "type": "rss", "url": "https://www.welivesecurity.com/feed/", "max_chars": 2000 },
+    { "id": "volexity", "name": "Volexity", "bucket": "intel", "cadence": "slow", "type": "rss", "url": "https://www.volexity.com/feed/", "max_chars": 2000 },
+    { "id": "zdi", "name": "ZDI", "bucket": "intel", "cadence": "daily", "type": "rss", "url": "https://www.thezdi.com/blog?format=rss", "max_chars": 2000 },
+    { "id": "projectzero", "name": "Project Zero", "bucket": "intel", "cadence": "slow", "type": "rss", "url": "https://googleprojectzero.blogspot.com/feeds/posts/default", "max_chars": 2000, "truncate_note": "blogspot fulltext, hard-truncated" },
+    { "id": "rapid7", "name": "Rapid7", "bucket": "intel", "cadence": "daily", "type": "rss", "url": "https://blog.rapid7.com/rss/", "max_chars": 2000 },
+    { "id": "trailofbits", "name": "Trail of Bits", "bucket": "intel", "cadence": "daily", "type": "rss", "url": "https://blog.trailofbits.com/feed/", "max_chars": 2000 },
+    { "id": "dfir", "name": "The DFIR Report", "bucket": "intel", "cadence": "slow", "type": "rss", "url": "https://thedfirreport.com/feed/", "max_chars": 2000 },
+
+    { "id": "pod-riskybiz", "name": "Risky Business", "bucket": "podcast", "cadence": "daily", "type": "rss", "url": "https://risky.biz/rss.xml", "max_chars": 500 },
+    { "id": "pod-darknet", "name": "Darknet Diaries", "bucket": "podcast", "cadence": "slow", "type": "rss", "url": "https://feeds.megaphone.fm/darknetdiaries", "max_chars": 500 },
+    { "id": "pod-defensive", "name": "Defensive Security", "bucket": "podcast", "cadence": "daily", "type": "rss", "url": "https://defensivesecurity.org/feed/", "max_chars": 500 },
+
+    { "id": "embracethered", "name": "Embrace The Red", "bucket": "ai", "cadence": "daily", "type": "rss", "url": "https://embracethered.com/blog/index.xml", "max_chars": 2000 },
+    { "id": "simonwillison", "name": "Simon Willison", "bucket": "ai", "cadence": "daily", "type": "atom", "url": "https://simonwillison.net/atom/everything/", "max_chars": 1500, "max_items": 15 },
+    { "id": "garak", "name": "garak releases", "bucket": "ai", "cadence": "tooling", "type": "atom", "url": "https://github.com/NVIDIA/garak/releases.atom", "max_chars": 600 },
+    { "id": "promptfoo", "name": "promptfoo releases", "bucket": "ai", "cadence": "tooling", "type": "atom", "url": "https://github.com/promptfoo/promptfoo/releases.atom", "max_chars": 600 }
+  ],
+  "arxiv": {
+    "categories": ["cs.CR", "cs.AI"],
+    "max_results": 50,
+    "keep_max": 8,
+    "keyword_whitelist": [
+      "prompt injection", "jailbreak", "jailbroken", "mcp",
+      "model context protocol", "red team", "ai security",
+      "llm vulnerability", "llm vulnerability detection",
+      "exploit generation", "llm attack", "llm exploit",
+      "agent security", "agent hijacking"
+    ]
+  },
+  "vuln": {
+    "kev_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+    "nvd_api": "https://services.nvd.nist.gov/rest/json/cves/2.0",
+    "nvd_max_lookups": 5,
+    "nvd_sleep_seconds": 7,
+    "github_poc_search_days": 7,
+    "tooling": [
+      { "id": "nuclei", "name": "Nuclei releases", "type": "atom", "url": "https://github.com/projectdiscovery/nuclei/releases.atom", "max_chars": 600 },
+      { "id": "metasploit", "name": "Metasploit releases", "type": "atom", "url": "https://github.com/rapid7/metasploit-framework/releases.atom", "max_chars": 600 }
+    ],
+    "wellknown_products": [
+      "microsoft", "windows", "chrome", "chromium", "android", "apple", "ios",
+      "macos", "safari", "firefox", "edge", "adobe", "cisco", "fortinet",
+      "fortigate", "ivanti", "palo alto", "vmware", "esxi", "vcenter", "citrix",
+      "linux kernel", "apache", "nginx", "oracle", "weblogic", "java", "spring",
+      "sophos", "sonicwall", "zyxel", "dell", "juniper", "samsung", "docker",
+      "kubernetes", "wordpress", "office", "outlook", "exchange", "rdp", "vpn"
+    ],
+    "score_min": 40,
+    "top_n": 5
+  }
+}
