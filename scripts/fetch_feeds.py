@@ -185,16 +185,25 @@ def fetch_arxiv(cfg: dict, client: httpx.Client) -> tuple[list[dict], str | None
     q = f"({cats}) AND submittedDate:[{now_utc().strftime('%Y%m%d')}0000 TO {now_utc().strftime('%Y%m%d')}2359]"
     # use a 3-day window instead (arXiv indexing lag), then filter by keywords
     q = f"({cats}) AND submittedDate:[{(now_utc() - timedelta(days=3)).strftime('%Y%m%d')}0000 TO {now_utc().strftime('%Y%m%d')}2359]"
-    try:
-        r = client.get(
-            "http://export.arxiv.org/api/query",
-            params={"search_query": q, "sortBy": "submittedDate",
-                    "sortOrder": "descending", "max_results": cfg["max_results"]},
-        )
-        r.raise_for_status()
-        entries = parse_feed(r.text, "arxiv")
-    except Exception as e:
-        return [], f"arxiv {type(e).__name__}: {str(e)[:100]}"
+    for attempt in range(4):
+        try:
+            r = client.get(
+                "https://export.arxiv.org/api/query",
+                params={"search_query": q, "sortBy": "submittedDate",
+                        "sortOrder": "descending", "max_results": cfg["max_results"]},
+            )
+            if r.status_code == 429:
+                time.sleep(5 * (attempt + 1))
+                continue
+            r.raise_for_status()
+            entries = parse_feed(r.text, "arxiv")
+            break
+        except Exception as e:
+            if attempt == 3:
+                return [], f"arxiv {type(e).__name__}: {str(e)[:100]}"
+            time.sleep(5 * (attempt + 1))
+    else:
+        return [], "arxiv: rate-limited (429) after 4 attempts"
 
     # Split into strict (multi-word phrases, match exactly) and loose (single words)
     strict_kw = [k.lower() for k in cfg["keyword_whitelist"] if " " in k]
