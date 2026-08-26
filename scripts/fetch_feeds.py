@@ -339,13 +339,42 @@ def score_cve(cve: str, is_kev: bool, poc_count: int, news_hits: int,
 cfg_g: dict = {}
 
 
+def commit_seen(payload_path: str) -> int:
+    """Phase 2 of two-phase commit: mark payload's pending guids as seen."""
+    p = json.loads(Path(payload_path).read_text())
+    guids = p.get("pending_commit") or []
+    if not guids:
+        print(json.dumps({"ok": True, "committed": 0, "note": "nothing pending"}))
+        return 0
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    seen: dict[str, str] = {}
+    if SEEN_PATH.exists():
+        try:
+            seen = json.loads(SEEN_PATH.read_text())
+        except Exception:
+            seen = {}
+    now = now_utc().isoformat()
+    for g in guids:
+        seen[g] = now
+    cutoff_ts = (now_utc() - timedelta(days=14)).isoformat()
+    seen = {k: v for k, v in seen.items() if v >= cutoff_ts}
+    SEEN_PATH.write_text(json.dumps(seen, ensure_ascii=False, indent=0))
+    print(json.dumps({"ok": True, "committed": len(guids), "retained": len(seen)}))
+    return 0
+
+
 def main() -> int:
     global cfg_g
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(STATE_DIR / "runs" / now_utc().strftime("%Y%m%d-%H%M")))
     ap.add_argument("--full", action="store_true", help="ignore seen.json")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--commit-seen", dest="commit_seen_path", metavar="PAYLOAD_JSON",
+                    help="phase 2: mark payload's pending_commit guids as seen")
     args = ap.parse_args()
+
+    if args.commit_seen_path:
+        return commit_seen(args.commit_seen_path)
 
     cfg = json.loads(CONFIG.read_text())
     cfg_g = cfg["vuln"]
@@ -445,17 +474,16 @@ def main() -> int:
         # enrich + score (bounded NVD lookups — rate limited without key)
         lookups = 0
         for cve, c in cands.items():
-            if lookups >= cfg_g["nvd_max_lookups"]:
-                break
-            info = nvd_lookup(cve, client)
-            lookups += 1
             if lookups < cfg_g["nvd_max_lookups"]:
-                time.sleep(cfg_g["nvd_sleep_seconds"])
-            if info:
-                c["cvss"] = info["cvss"]
-                if not c.get("product") and info["desc"]:
-                    c["product"] = info["desc"].split(".")[0][:80]
-                c["desc"] = info["desc"]
+                info = nvd_lookup(cve, client)
+                lookups += 1
+                if lookups < cfg_g["nvd_max_lookups"]:
+                    time.sleep(cfg_g["nvd_sleep_seconds"])
+                if info:
+                    c["cvss"] = info["cvss"]
+                    if not c.get("product") and info["desc"]:
+                        c["product"] = info["desc"].split(".")[0][:80]
+                    c["desc"] = info["desc"]
             poc_n = len(c.get("poc", []))
             scored = score_cve(cve, c.get("kev", False), poc_n,
                                1 if cve in news_cves else 0,
@@ -510,13 +538,9 @@ def main() -> int:
             fresh = [i for i in deduped if seen_store.get(guid(i)) is None]
         else:
             fresh = deduped
-        # mark seen now (delivery confirmation is agent-side; re-run with --full to redo)
-        for i in fresh:
-            seen_store[guid(i)] = now_utc().isoformat()
-        # retention
-        cutoff_ts = (now_utc() - timedelta(days=14)).isoformat()
-        seen_store = {k: v for k, v in seen_store.items() if v >= cutoff_ts}
-        SEEN_PATH.write_text(json.dumps(seen_store, ensure_ascii=False, indent=0))
+        # Two-phase commit: do NOT write seen here. The payload carries pending guids;
+        # run `--commit-seen <payload.json>` AFTER the digest is delivered.
+        pending = [guid(i) for i in fresh]
 
         # 6. bucket stats for manifest
         bucket_counts = {}
@@ -537,6 +561,7 @@ def main() -> int:
             "errors": errors,
             "quotas": {b: cfg["buckets"][b]["quota"] for b in cfg["buckets"]},
             "items": fresh,
+            "pending_commit": pending,
         }
         (out_dir / "payload.json").write_text(
             json.dumps(payload, ensure_ascii=False, indent=1))
@@ -550,6 +575,7 @@ def main() -> int:
             "counts": payload["counts"],
             "bucket_counts": bucket_counts,
             "errors": errors,
+            "commit_hint": "after digest delivered: fetch_feeds.py --commit-seen " + str(out_dir / "payload.json"),
         }
         print(json.dumps(manifest, ensure_ascii=False, indent=1))
     return 0
